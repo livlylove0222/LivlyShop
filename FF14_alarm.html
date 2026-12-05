@@ -28,17 +28,20 @@ input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--
   border:1px solid var(--line);border-radius:6px;padding:9px 10px;font:inherit}
 input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .row{display:grid;gap:14px;margin-bottom:14px}
-.r2{grid-template-columns:3fr 1fr}
-.r3{grid-template-columns:1fr 2fr 1fr}
+.r2{grid-template-columns:2fr 1fr}
+.r3{grid-template-columns:1fr 1fr 1fr}
+.rq{grid-template-columns:1fr 4fr}
 .time{display:flex;align-items:center;gap:6px}
 .time span{color:var(--muted)}
+input:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
 .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg label{flex:1;margin:0;color:var(--text);text-align:center;padding:9px 6px;cursor:pointer;background:var(--bg);font-size:.92rem}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg input:checked+span{color:var(--accent-ink)}
 .seg label:has(input:checked){background:var(--accent);color:var(--accent-ink);font-weight:600}
 .seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
-.checks{display:flex;gap:22px;flex-wrap:wrap}
+.checks{display:flex;gap:22px;flex-wrap:wrap;padding: 9px 0;}
 .checks label{display:flex;align-items:center;gap:8px;margin:0;color:var(--text);cursor:pointer}
 .checks input{width:18px;height:18px;accent-color:var(--accent)}
 button{font:inherit;border-radius:6px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--text)}
@@ -46,7 +49,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 button.del{padding:4px 10px;font-size:.85rem;color:var(--danger)}
 .err{color:var(--danger);font-size:.88rem;margin:8px 0 0}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;border-top:1px solid var(--line)}
 li:first-child{border-top:0}
 code,pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86rem}
 li code{overflow-wrap:anywhere;color:var(--text)}
@@ -57,12 +60,13 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
 .count.over{color:var(--warn)}
 .ok{color:var(--accent);font-size:.9rem}
 .center{text-align: center;}
+.quick{display:flex;gap: 6px;align-items: flex-end;justify-content: flex-end;}
+.quick button{padding: 2px 12px;font-size: 14px;border-radius: 50px;height: auto;}
 </style>
 </head>
 <body>
 <main>
   <h1>FF14 鬧鐘巨集產生器</h1>
-
   <section aria-labelledby="addh">
     <div class="row">
       <div>
@@ -72,12 +76,28 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
     </div>
     <div class="row r3">
       <div>
+        <span class="lbl" id="ml">輸入方式</span>
+        <div class="seg" role="radiogroup" aria-labelledby="ml">
+          <label><input type="radio" name="mode" value="fixed" checked><span>指定</span></label>
+          <label><input type="radio" name="mode" value="remain"><span>剩餘</span></label>
+        </div>
+      </div>
+      <div>
+        <span class="lbl">選項</span>
+        <div class="checks">
+          <label id="replbl"><input type="checkbox" id="rep">重複</label>
+          <label><input type="checkbox" id="mute">靜音</label>
+        </div>
+      </div>
+      <div id="tzbox">
         <span class="lbl" id="tzl">時區</span>
         <div class="seg" role="radiogroup" aria-labelledby="tzl">
           <label><input type="radio" name="tz" value="本" checked><span>本</span></label>
           <label><input type="radio" name="tz" value="艾"><span>艾</span></label>
         </div>
       </div>
+    </div>
+    <div class="row r2" id="rr">
       <div>
         <span class="lbl" id="tl">時間</span>
         <div class="time" role="group" aria-labelledby="tl">
@@ -91,15 +111,9 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
         <input type="number" id="pre" class="center" min="0" max="59" value="0" inputmode="numeric">
       </div>
     </div>    
-    <div class="row r2">
-      <div>
-        <span class="lbl">選項</span>
-        <div class="checks">
-          <label><input type="checkbox" id="rep">重複</label>
-          <label><input type="checkbox" id="mute">靜音</label>
-        </div>
-      </div>
+    <div class="row rq">
     <button class="primary" id="add" type="button">新增鬧鐘</button>
+    <div class="quick" id="quick"></div>
     </div>
     <p class="err" id="err" role="alert"></p>
   </section>
@@ -136,7 +150,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
   function cmd(a){
     var parts=["/alarm",'"'+a.name+'"',a.tz];
     if(a.rep)parts.push("repeat");
-    parts.push(pad(a.h)+pad(a.m),String(a.pre),"se01");
+    parts.push((a.tz==="本"&&a.rep)?pad(a.m):pad(a.h)+pad(a.m),String(a.pre),"se01");
     if(a.mute)parts.push("mute");
     return parts.join(" ");
   }
@@ -175,12 +189,20 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
     var err=$("err");err.textContent="";
     var name=$("name").value.replace(/["“”]/g,"").trim();
     if(!name){err.textContent="請輸入名稱（雙引號會自動移除）。";return;}
-    var h=intIn("hh",0,23),m=intIn("mm",0,59),pre=intIn("pre",0,59);
+    var remain=mode()==="remain";
+    var tz=remain?"本":document.querySelector('input[name="tz"]:checked').value;
+    var rep=!remain&&$("rep").checked;
+    var hourOff=!remain&&tz==="本"&&rep;
+    var h=hourOff?0:intIn("hh",0,23),m=intIn("mm",0,59),pre=intIn("pre",0,59);
     if(h===null){err.textContent="「時」請輸入 0 到 23。";return;}
     if(m===null){err.textContent="「分」請輸入 0 到 59。";return;}
     if(pre===null){err.textContent="「提前分鐘」請輸入 0 到 59。";return;}
-    var tz=document.querySelector('input[name="tz"]:checked').value;
-    alarms.push({name:name,tz:tz,h:h,m:m,pre:pre,rep:$("rep").checked,mute:$("mute").checked});
+    if(remain){
+      var now=new Date(Date.now()+8*3600000);
+      var t=(now.getUTCHours()*60+now.getUTCMinutes()+h*60+m)%1440;
+      h=Math.floor(t/60);m=t%60;
+    }
+    alarms.push({name:name,tz:tz,h:h,m:m,pre:pre,rep:rep,mute:$("mute").checked});
     save();render();
     $("name").value="";$("name").focus();
   });
@@ -209,8 +231,42 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
     });
   });
 
+  function mode(){return document.querySelector('input[name="mode"]:checked').value;}
+  function sync(){
+    var remain=mode()==="remain";
+    $("tzbox").hidden=remain;
+    $("replbl").hidden=remain;
+    if(remain)$("rep").checked=false;
+    $("rr").classList.toggle("one",remain);
+    $("tl").textContent=remain?"剩餘時間":"時間";
+    var tz=document.querySelector('input[name="tz"]:checked').value;
+    $("hh").disabled=!remain&&tz==="本"&&$("rep").checked;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="tz"],input[name="mode"],#rep'),function(el){
+    el.addEventListener("change",sync);
+  });
+  var PRESETS=[
+  {name:"阿爾基克薰衣草",h:22,m:0},
+  {name:"虛無界風茄",h:12,m:0},
+  {name:"碎晶",h:18,m:0}
+  // 範例：,{name:"採集點",h:0,m:30,pre:5,mute:true}
+];
+PRESETS.forEach(function(p){
+  var b=document.createElement("button");
+  b.type="button";
+  b.textContent=p.name;
+  b.addEventListener("click",function(){
+    var now=new Date(Date.now()+8*3600000);
+    var t=(now.getUTCHours()*60+now.getUTCMinutes()+p.h*60+(p.m||0))%1440;
+    alarms.push({name:p.name,tz:"本",h:Math.floor(t/60),m:t%60,pre:p.pre||0,rep:false,mute:!!p.mute});
+    save();render();
+  });
+  $("quick").appendChild(b);
+});
+  sync();
   render();
 })();
+
 </script>
 </body>
 </html>
