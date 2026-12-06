@@ -28,9 +28,8 @@ input[type=text],input[type=number]{width:100%;background:var(--bg);color:var(--
   border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit}
 input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .row{display:grid;gap:14px;margin-bottom:14px}
-.r2{grid-template-columns:2fr 1fr}
-.r3{grid-template-columns:1fr 1fr 1fr}
-.rq{grid-template-columns:1fr 4fr}
+.rb{grid-template-columns:1fr 1fr 1fr}
+.rc{grid-template-columns:3fr 1fr 1fr}
 .time{display:flex;align-items:center;gap:6px}
 .time span{color:var(--muted)}
 input:disabled{opacity:.45;cursor:not-allowed}
@@ -62,11 +61,14 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
 .count.over{color:var(--warn)}
 .ok{color:var(--accent);font-size:.9rem}
 .center{text-align: center;}
-/*.quick{display:flex;gap: 6px;align-items: flex-end;justify-content: flex-end;}
-.quick button{padding: 2px 12px;font-size: 14px;border-radius: 50px;height: auto;}*/
-.quick{display:flex;gap:10px;padding-left:70px;}
+.quick{display:flex;gap:10px;}
 .quick select{flex: 1;min-width:0;appearance:none;-webkit-appearance:none;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a4a8b0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 36px 6px 15px;font:inherit}
 .quick select:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.namebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.namebar input[type=text]{flex:1 1 160px;width:auto;min-width:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+button.chip{padding:6px 12px;font:inherit}
+#add{display: flex;width:100%;justify-content:center;}
 </style>
 </head>
 <body>
@@ -76,10 +78,13 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
     <div class="row">
       <div>
         <label for="name" id="addh">鬧鐘名稱</label>
-        <input type="text" id="name" maxlength="40" autocomplete="off" value="鬧鐘">
+        <div class="namebar">
+          <input type="text" id="name" maxlength="40" autocomplete="off" value="鬧鐘">
+          <div class="chips" id="names"></div>
+        </div>
       </div>
     </div>
-    <div class="row r3">
+    <div class="row rb">
       <div>
         <span class="lbl" id="ml">輸入方式</span>
         <div class="seg" role="radiogroup" aria-labelledby="ml">
@@ -102,7 +107,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
         </div>
       </div>
     </div>
-    <div class="row r2" id="rr">
+    <div class="row rc" id="rr">
       <div>
         <span class="lbl" id="tl">時間</span>
         <div class="time" role="group" aria-labelledby="tl">
@@ -112,16 +117,21 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
         </div>
       </div>
       <div>
-        <label for="pre">提前分鐘</label>
-        <input type="number" id="pre" class="center" min="0" max="59" value="0" inputmode="numeric">
+      </div>
+      <div>
+        <span class="lbl">　</span>
+        <button class="primary" id="add" type="button">新增鬧鐘</button>
       </div>
     </div>    
-    <div class="row rq">
-    <button class="primary" id="add" type="button">新增鬧鐘</button>
-  <div class="quick">
-    <select id="preset" aria-label="預設項目"></select>
-    <button id="quickAdd" type="button">新增</button>
-  </div>
+    <div class="row">
+      <div>
+        <span class="lbl">快速新增</span>
+        <div class="quick">
+          <select id="preset" aria-label="預設項目"></select>
+          <button id="quickAdd" type="button">新增</button>
+        </div>
+      </div>
+
     </div>
     <p class="err" id="err" role="alert"></p>
   </section>
@@ -209,10 +219,9 @@ li.appendChild(c);li.appendChild(acts);ul.appendChild(li);
     var tz=remain?"本":document.querySelector('input[name="tz"]:checked').value;
     var rep=!remain&&$("rep").checked;
     var hourOff=!remain&&tz==="本"&&rep;
-    var h=hourOff?0:intIn("hh",0,23),m=intIn("mm",0,59),pre=intIn("pre",0,59);
+    var h=hourOff?0:intIn("hh",0,23),m=intIn("mm",0,59),pre=0;
     if(h===null){err.textContent="「時」請輸入 0 到 23。";return;}
     if(m===null){err.textContent="「分」請輸入 0 到 59。";return;}
-    if(pre===null){err.textContent="「提前分鐘」請輸入 0 到 59。";return;}
     if(remain){
       var now=new Date(Date.now()+8*3600000);
       var t=(now.getUTCHours()*60+now.getUTCMinutes()+h*60+m)%1440;
@@ -282,6 +291,16 @@ $("quickAdd").addEventListener("click",function(){
   var t=(now.getUTCHours()*60+now.getUTCMinutes()+p.h*60+(p.m||0))%1440;
   alarms.push({name:p.name,tz:"本",h:Math.floor(t/60),m:t%60,pre:p.pre||0,rep:false,mute:!!p.mute});
   save();render();
+});
+var NAMES=["潛水艇","僱員"];
+NAMES.forEach(function(n){
+  var b=document.createElement("button");
+  b.type="button";b.className="chip";b.textContent=n;
+  b.addEventListener("click",function(){
+    $("name").value=n;
+    $("name").focus();
+  });
+  $("names").appendChild(b);
 });
   sync();
   render();
