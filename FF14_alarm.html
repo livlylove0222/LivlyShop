@@ -45,15 +45,17 @@ input:disabled{opacity:.45;cursor:not-allowed}
 .checks input{width:18px;height:18px;accent-color:var(--accent)}
 button{font:inherit;border-radius:6px;padding:6px 16px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-button.del{padding:4px 10px;font-size:.85rem;color:var(--danger)}
+button.del{display:inline-grid;place-items:center;width: 28px;min-height: 28px;padding:0;color:var(--danger);border: 0;background: none;}
+button.del svg{display:block}
+button.del:hover{color:var(--text)}
 button.cp{padding:4px 10px;font-size:.85rem;color:#dedede;}
-.acts{display:flex;gap:8px;flex-shrink:0}
 .err{color:var(--danger);font-size:.88rem;margin:8px 0 0}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;border-top:1px solid var(--line)}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
 li:first-child{border-top:0}
 code,pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86rem}
-li code{overflow-wrap:anywhere;color:var(--text)}
+li code{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text)}
+li button{flex-shrink:0}
 .empty{color:var(--muted);margin:0}
 pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;margin:0 0 12px;overflow-x:auto;white-space:pre}
 .bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -183,18 +185,17 @@ button.chip{padding:6px 12px;font:inherit}
     alarms.forEach(function(a,i){
       var li=document.createElement("li");
       var c=document.createElement("code");c.textContent=cmd(a);
-var acts=document.createElement("div");acts.className="acts";
 var cp=document.createElement("button");cp.type="button";cp.className="cp";cp.textContent="複製";
 cp.setAttribute("aria-label","複製 "+a.name);
 cp.addEventListener("click",function(){
   copyText(cmd(a)).then(function(){cp.textContent="已複製";},function(){cp.textContent="失敗";});
   setTimeout(function(){cp.textContent="複製";},1500);
 });
-var b=document.createElement("button");b.type="button";b.className="del";b.textContent="刪除";
+var b=document.createElement("button");b.type="button";b.className="del";b.innerHTML='<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1L9 9M9 1L1 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+b.title="刪除";;
 b.setAttribute("aria-label","刪除 "+a.name);
 b.addEventListener("click",function(){alarms.splice(i,1);save();render();});
-acts.appendChild(cp);acts.appendChild(b);
-li.appendChild(c);li.appendChild(acts);ul.appendChild(li);
+li.appendChild(b);li.appendChild(c);li.appendChild(cp);ul.appendChild(li);
     });
     var lines=["/alarm clear"].concat(alarms.map(cmd));
     $("out").textContent=lines.join("\n");
