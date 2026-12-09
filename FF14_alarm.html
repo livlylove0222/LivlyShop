@@ -277,13 +277,13 @@ alarms.forEach(function(a,i){
     el.addEventListener("change",sync);
   });
 var PRESETS=[
-  {name:"阿爾基克薰衣草",h:22,m:30},
-  {name:"虛無界風茄",h:12,m:0},
+  {name:"阿爾基克薰衣草",h:23,m:0},
+  {name:"虛無界風茄",h:13,m:0},
   {name:"碎晶",h:18,m:0},
-  {name:"僱員-探索",h:18,m:0},
-  {name:"僱員-自由探索",h:1,m:0},
-  {name:"分隊-任務",h:18,m:0},
-  {name:"分隊-訓練",h:1,m:0}
+  {name:"僱員-探索",h:18,m:0,pre:1},
+  {name:"僱員-自由探索",h:1,m:0,pre:1},
+  {name:"分隊-任務",h:18,m:0,pre:1},
+  {name:"分隊-訓練",h:1,m:0,pre:1}
   // 範例：,{name:"採集點",h:0,m:30,pre:5,mute:true}
 ];
 PRESETS.forEach(function(p,i){
